@@ -5,6 +5,7 @@ import pathlib
 from PIL import Image
 
 from image_safety import open_image_safely
+from conversion_pool import configure_encoder
 
 
 
@@ -152,6 +153,8 @@ def encode_video_to_bitrate(
 
         frame_rate = input_video.average_rate or 30
         output_video = output_container.add_stream(video_codec, rate=frame_rate)
+        input_video.codec_context.thread_count = 1
+        configure_encoder(output_video)
         output_video.width = input_video.codec_context.width
         output_video.height = input_video.codec_context.height
         output_video.pix_fmt = pixel_format
@@ -169,6 +172,8 @@ def encode_video_to_bitrate(
         if input_audio is not None:
             sample_rate = input_audio.codec_context.sample_rate or 48000
             output_audio = output_container.add_stream(audio_codec, rate=sample_rate)
+            input_audio.codec_context.thread_count = 1
+            output_audio.codec_context.thread_count = 1
             output_audio.bit_rate = audio_bitrate
 
         for packet in input_container.demux():

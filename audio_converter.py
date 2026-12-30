@@ -32,6 +32,8 @@ def add_audio_stream(output_file, incoming, encoder, bitrate=None, sample_rate=N
     if encoder == "vorbis" and channels == 1:
         raise ValueError("The native Vorbis encoder requires stereo. For mono OGG use --audio-codec libopus.")
     stream = output_file.add_stream(encoder, rate=rate)
+    incoming.codec_context.thread_count = 1
+    stream.codec_context.thread_count = 1
     if channels:
         stream.layout = "mono" if channels == 1 else "stereo"
     if encoder in ("vorbis", "opus"):

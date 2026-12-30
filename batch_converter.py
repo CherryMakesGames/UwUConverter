@@ -4,6 +4,7 @@ import time
 import traceback
 from duplicate_detection import DuplicateDetector
 import uuid
+from conversion_pool import ConversionPool
 from media_formats import AUDIO_INPUTS, VIDEO_INPUTS, AUDIO_OUTPUTS, MEDIA_EXTENSIONS
 
 CATEGORY_EXTENSIONS = {
@@ -224,115 +225,107 @@ def batch_convert_folder(
 
         report("counting")
 
-        # First pass only counts matching files. It still streams the
-        # directory and does not store 100,000 paths in memory.
-        with os.scandir(folder) as entries:
-            for entry in entries:
-                if cancelled():
+        def finish(source, future):
+            try:
+                result = future.result()
+                if result == "converted":
+                    stats["converted"] += 1
+                elif result == "cancelled":
                     stats["cancelled"] = True
-                    break
+                    log.write(f"CANCELLED\t{source}\tcancelled from conflict dialog\n")
+                else:
+                    stats["skipped"] += 1
+                    log.write(f"SKIPPED\t{source}\t{result}\n")
+            except Exception as error:
+                failed(source, error)
+                return
+            processed(source)
 
-                stats["scanned"] += 1
+        def processed(source):
+            stats["processed"] += 1
+            report("converting", source.name)
 
-                if not entry.is_file(
-                    follow_symlinks=False
-                ):
-                    continue
+        def failed(source, error):
+            stats["failed"] += 1
+            log.write(f"FAILED\t{source}\t{type(error).__name__}: {error}\n")
+            log.write(traceback.format_exc() + "\n")
+            processed(source)
 
-                extension = pathlib.Path(
-                    entry.name
-                ).suffix.lower()
-
-                if extension in CATEGORY_EXTENSIONS[category]:
-                    stats["matched"] += 1
-
-                if stats["scanned"] % 1000 == 0:
-                    report("counting")
-
-        if not stats["cancelled"]:
-            duplicate_detector = DuplicateDetector()
-            stats["scanned"] = 0
-            report("converting")
-
-            # Second pass converts one file at a time. Memory use stays
-            # stable even for extremely large folders.
+        def scan():
             with os.scandir(folder) as entries:
                 for entry in entries:
+                    if cancelled() or stats["cancelled"]:
+                        stats["cancelled"] = True
+                        break
+                    stats["scanned"] += 1
+                    if not entry.is_file(follow_symlinks=False):
+                        continue
+                    source = pathlib.Path(entry.path)
+                    if source.suffix.lower() in CATEGORY_EXTENSIONS[category]:
+                        yield source
+                    if counting and stats["scanned"] % 1000 == 0:
+                        report("counting")
+
+        detector = DuplicateDetector()
+
+        def unique(source):
+            try:
+                duplicate = detector.check(source)
+            except Exception as error:
+                failed(source, error)
+                return False
+            if duplicate is None:
+                return True
+            stats["skipped"] += 1
+            log.write(f"DUPLICATE\t{source}\tidentical to {duplicate}\n")
+            processed(source)
+            return False
+
+        counting = True
+        snapshot = [] if mode != "folder" else None
+        for source in scan():
+            stats["matched"] += 1
+            if snapshot is not None:
+                snapshot.append(source)
+        counting = False
+
+        if not stats["cancelled"]:
+            report("converting")
+            if snapshot is None:
+                stats["scanned"] = 0
+                sources = scan()
+            else:
+                sources = snapshot
+
+            if mode == "replace":
+                ready = []
+                for source in sources:
                     if cancelled():
                         stats["cancelled"] = True
                         break
+                    if unique(source):
+                        ready.append(source)
+                sources = ready
 
-                    stats["scanned"] += 1
-
-                    if not entry.is_file(
-                        follow_symlinks=False
-                    ):
-                        continue
-
-                    source = pathlib.Path(entry.path)
-
-                    if (
-                        source.suffix.lower()
-                        not in CATEGORY_EXTENSIONS[category]
-                    ):
-                        continue
-
-                    try:
-                        duplicate_of = duplicate_detector.check(source)
-                        if duplicate_of is not None:
-                            stats["skipped"] += 1
-                            stats["processed"] += 1
-                            log.write(f"DUPLICATE\t{source}\tidentical to {duplicate_of}\n")
-                            report("converting", source.name)
-                            continue
-
-                        result = convert_one(
-                            source,
-                            folder,
-                            output_folder,
-                            category,
-                            mode,
-                            output_format,
-                            conflict_callback=conflict_callback,
-                            media_options=media_options,
-                        )
-
-                        if result == "converted":
-                            stats["converted"] += 1
-
-                        elif result == "cancelled":
-                            stats["cancelled"] = True
-                            log.write(
-                                f"CANCELLED\t{source}\t"
-                                "cancelled from conflict dialog\n"
-                            )
-
-                        else:
-                            stats["skipped"] += 1
-                            log.write(
-                                f"SKIPPED\t{source}\t{result}\n"
-                            )
-
-                    except Exception as error:
-                        stats["failed"] += 1
-                        log.write(
-                            f"FAILED\t{source}\t"
-                            f"{type(error).__name__}: "
-                            f"{error}\n"
-                        )
-                        log.write(
-                            traceback.format_exc()
-                            + "\n"
-                        )
-
-                    stats["processed"] += 1
-                    report(
-                        "converting",
-                        source.name
-                    )
-
-                    if stats["cancelled"]:
+            with ConversionPool(stats["matched"], finish) as pool:
+                for source in sources:
+                    if cancelled() or stats["cancelled"]:
+                        stats["cancelled"] = True
                         break
+                    if mode != "replace" and not unique(source):
+                        continue
+                    target = (output_folder or folder) / (source.stem + OUTPUT_EXTENSIONS[output_format])
+                    if category == "document" and source.suffix.lower() == ".pdf":
+                        target = None
+                    try:
+                        pool.submit(
+                            source, target, convert_one, source, folder, output_folder,
+                            category, mode, output_format,
+                            conflict_callback=conflict_callback, media_options=media_options,
+                        )
+                    except Exception as error:
+                        failed(source, error)
+            stats["cancelled"] |= cancelled()
 
         elapsed = time.monotonic() - started
 

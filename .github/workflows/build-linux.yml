@@ -33,7 +33,7 @@ jobs:
           chmod +x ./build_linux.sh
           ./build_linux.sh
 
-      - name: Run UwUConverter 3.5 regression tests
+      - name: Run UwUConverter 3.6 regression tests
         shell: bash
         run: |
           BUILD_PYTHON=".uwu-build-venv/bin/python"

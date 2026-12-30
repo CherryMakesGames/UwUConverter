@@ -127,7 +127,7 @@ jobs:
             throw "Missing Firefox extension ZIP"
           }
 
-      - name: Run UwUConverter 3.5 regression tests
+      - name: Run UwUConverter 3.6 regression tests
         shell: pwsh
         run: python -m unittest discover -s tests -v
 

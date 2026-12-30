@@ -1,4 +1,4 @@
-# UwUConverter
+# UwUConverter 3.6
 
 [![Download UwUConverter](https://img.shields.io/sourceforge/dt/uwuconverter.svg)](https://sourceforge.net/projects/uwuconverter/files/latest/download)
 
@@ -353,7 +353,13 @@ The log includes skipped files, failed files, tracebacks, totals, and elapsed ti
 
 ## Large Folder Support
 
-Batch conversion uses streamed directory scanning rather than loading every path into memory.
+Folder mode streams the directory with a bounded queue. Beside and replace modes snapshot input paths before writing, so newly created outputs cannot be picked up as inputs. Replace mode checks duplicates before removing any originals.
+
+### CPU usage in 3.6
+
+Folder batches and multi-file image and media actions use up to half the logical CPUs available to the process, rounded down with a minimum of one worker. For example, 12 logical CPUs allow six workers. Conflicting destinations and PDF imports run sequentially. Cancelling stops new work and lets active files finish.
+
+A single video encode can use the same thread budget. Parallel conversions request one codec thread per worker. The limit applies per operation and does not impose an operating system CPU quota on third-party libraries.
 
 The current batch converter is non-recursive.
 

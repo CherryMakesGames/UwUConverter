@@ -515,42 +515,48 @@ def ConvertFiles(
     resolver = ConflictResolver()
     duplicate_detector = DuplicateDetector()
 
-    for file_path in file_paths:
-        if not IsActionSupportedForFile(
-            file_path,
-            convert_type
-        ):
-            skipped += 1
-            continue
+    from conversion_pool import ConversionPool
 
+    cancelled = False
+
+    def finish(source, future):
+        nonlocal converted, skipped, cancelled
         try:
-            duplicate_of = duplicate_detector.check(file_path)
-            if duplicate_of is not None:
-                skipped += 1
-                continue
-
-            result = ConvertFile(
-                file_path,
-                convert_type,
-                conflict_resolver=resolver,
-            )
-
+            result = future.result()
             if result == "skipped":
                 skipped += 1
-
             elif result == "cancelled":
-                break
-
+                cancelled = True
             else:
                 converted += 1
-
         except Exception as error:
-            failures.append(
-                (
-                    file_path,
-                    str(error)
-                )
-            )
+            failures.append((source, str(error)))
+
+    with ConversionPool(len(file_paths), finish) as pool:
+        for file_path in file_paths:
+            if cancelled:
+                break
+            if not IsActionSupportedForFile(file_path, convert_type):
+                skipped += 1
+                continue
+            try:
+                if duplicate_detector.check(file_path) is not None:
+                    skipped += 1
+                    continue
+
+                source = pathlib.Path(file_path)
+                target = None
+                if action in VIDEO_OUTPUTS | AUDIO_OUTPUTS | IMAGE_OUTPUTS:
+                    target = source.with_suffix("." + action)
+                elif action.startswith(("video_compress_", "image_compress_")):
+                    level = action.rsplit("_", 1)[1]
+                    suffix = "_lossless" if level == "lossless" else "_compressed_" + level
+                    target = source.with_name(source.stem + suffix + source.suffix.lower())
+
+                pool.submit(file_path, target, ConvertFile, file_path, convert_type,
+                            conflict_resolver=resolver)
+            except Exception as error:
+                failures.append((file_path, str(error)))
 
     if failures:
         preview = "\n".join(

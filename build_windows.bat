@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 
-rem UwUConverter 3.5: performance-focused Windows build, matching GitHub Actions.
+rem UwUConverter 3.6: performance-focused Windows build, matching GitHub Actions.
 python -m pip install -r requirements.txt || exit /b 1
 
 if exist build rmdir /s /q build
@@ -44,5 +44,5 @@ if exist "%ISCC%" (
     echo Inno Setup was not found. Portable build is complete in dist\UwUConverter.
     echo Install Inno Setup 6 and compile installer.iss to create the Setup EXE.
 )
-echo UwUConverter 3.5 build complete.
+echo UwUConverter 3.6 build complete.
 exit /b 0

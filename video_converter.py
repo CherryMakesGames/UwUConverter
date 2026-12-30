@@ -3,6 +3,7 @@ from pathlib import Path
 import av
 
 from settings import get_bool
+from conversion_pool import configure_encoder
 from media_formats import VIDEO_ENCODERS, MUXERS
 from audio_converter import add_audio_stream
 
@@ -195,7 +196,9 @@ def transcode(input_file, output_file, video_encoder, audio_encoder,
     stream_map = {}
     for incoming in input_file.streams:
         if incoming.type == "video" and video_encoder:
+            incoming.codec_context.thread_count = 1
             outgoing = output_file.add_stream(video_encoder, rate=incoming.average_rate or 30)
+            configure_encoder(outgoing)
             outgoing.width = incoming.codec_context.width
             outgoing.height = incoming.codec_context.height
             outgoing.pix_fmt = "yuvj420p" if video_encoder == "mjpeg" else "yuv420p"

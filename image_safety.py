@@ -1,3 +1,4 @@
+from threading import RLock
 import warnings
 
 from PIL import Image
@@ -9,7 +10,15 @@ from PIL import Image
 UWU_MAX_IMAGE_PIXELS = 300_000_000
 
 
-def open_image_safely(
+_image_lock = RLock()
+
+
+def open_image_safely(file_path):
+    with _image_lock:
+        return _open_image(file_path)
+
+
+def _open_image(
     file_path,
 ):
     previous_limit = (
