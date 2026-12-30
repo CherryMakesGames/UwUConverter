@@ -1,143 +1,33 @@
-file_types = {
-    # video files
-    ".mp4": [
-        ("01_music", "Music Conversions", [
-            ("01_mp3", "Convert To MP3", "MP3"),
-            ("02_wav", "Convert To WAV", "WAV"),
-            ("03_flac", "Convert To FLAC", "FLAC"),
-            ("04_ogg", "Convert To Audio OGG", "OGG"),
-            ("05_opus", "Convert To OPUS", "OPUS")
-        ]),
-        ("02_video", "Video Conversions", [
-            ("01_mkv", "Convert To MKV", "MKV"),
-            ("02_mov", "Convert To MOV", "MOV"),
-            ("03_avi", "Convert To AVI", "AVI"),
-            ("04_webm", "Convert To WEBM", "WEBM")
-        ]),
-        ("03_compression", "Compression", [
-            ("01_lossless", "Lossless Optimize", "VIDEO_COMPRESS_LOSSLESS"),
-            ("02_25", "Compress By 25%", "VIDEO_COMPRESS_25"),
-            ("03_50", "Compress By 50%", "VIDEO_COMPRESS_50"),
-            ("04_75", "Compress By 75%", "VIDEO_COMPRESS_75")
-        ])
-    ],
-    ".mkv": [
-        ("01_music", "Music Conversions", [
-            ("01_mp3", "Convert To MP3", "MP3"),
-            ("02_wav", "Convert To WAV", "WAV"),
-            ("03_flac", "Convert To FLAC", "FLAC"),
-            ("04_ogg", "Convert To Audio OGG", "OGG"),
-            ("05_opus", "Convert To OPUS", "OPUS")
-        ]),
-        ("02_video", "Video Conversions", [
-            ("01_mp4", "Convert To MP4", "MP4"),
-            ("02_mov", "Convert To MOV", "MOV"),
-            ("03_avi", "Convert To AVI", "AVI"),
-            ("04_webm", "Convert To WEBM", "WEBM")
-        ]),
-        ("03_compression", "Compression", [
-            ("01_lossless", "Lossless Optimize", "VIDEO_COMPRESS_LOSSLESS"),
-            ("02_25", "Compress By 25%", "VIDEO_COMPRESS_25"),
-            ("03_50", "Compress By 50%", "VIDEO_COMPRESS_50"),
-            ("04_75", "Compress By 75%", "VIDEO_COMPRESS_75")
-        ])
-    ],
-    ".mov": [
-        ("01_music", "Music Conversions", [
-            ("01_mp3", "Convert To MP3", "MP3"),
-            ("02_wav", "Convert To WAV", "WAV"),
-            ("03_flac", "Convert To FLAC", "FLAC"),
-            ("04_ogg", "Convert To Audio OGG", "OGG"),
-            ("05_opus", "Convert To OPUS", "OPUS")
-        ]),
-        ("02_video", "Video Conversions", [
-            ("01_mp4", "Convert To MP4", "MP4"),
-            ("02_mkv", "Convert To MKV", "MKV"),
-            ("03_avi", "Convert To AVI", "AVI"),
-            ("04_webm", "Convert To WEBM", "WEBM")
-        ]),
-        ("03_compression", "Compression", [
-            ("01_lossless", "Lossless Optimize", "VIDEO_COMPRESS_LOSSLESS"),
-            ("02_25", "Compress By 25%", "VIDEO_COMPRESS_25"),
-            ("03_50", "Compress By 50%", "VIDEO_COMPRESS_50"),
-            ("04_75", "Compress By 75%", "VIDEO_COMPRESS_75")
-        ])
-    ],
-    ".avi": [
-        ("01_music", "Music Conversions", [
-            ("01_mp3", "Convert To MP3", "MP3"),
-            ("02_wav", "Convert To WAV", "WAV"),
-            ("03_flac", "Convert To FLAC", "FLAC"),
-            ("04_ogg", "Convert To Audio OGG", "OGG"),
-            ("05_opus", "Convert To OPUS", "OPUS")
-        ]),
-        ("02_video", "Video Conversions", [
-            ("01_mp4", "Convert To MP4", "MP4"),
-            ("02_mkv", "Convert To MKV", "MKV"),
-            ("03_mov", "Convert To MOV", "MOV"),
-            ("04_webm", "Convert To WEBM", "WEBM")
-        ]),
-        ("03_compression", "Compression", [
-            ("01_lossless", "Lossless Optimize", "VIDEO_COMPRESS_LOSSLESS"),
-            ("02_25", "Compress By 25%", "VIDEO_COMPRESS_25"),
-            ("03_50", "Compress By 50%", "VIDEO_COMPRESS_50"),
-            ("04_75", "Compress By 75%", "VIDEO_COMPRESS_75")
-        ])
-    ],
-    ".webm": [
-        ("01_music", "Music Conversions", [
-            ("01_mp3", "Convert To MP3", "MP3"),
-            ("02_wav", "Convert To WAV", "WAV"),
-            ("03_flac", "Convert To FLAC", "FLAC"),
-            ("04_ogg", "Convert To Audio OGG", "OGG"),
-            ("05_opus", "Convert To OPUS", "OPUS")
-        ]),
-        ("02_video", "Video Conversions", [
-            ("01_mp4", "Convert To MP4", "MP4"),
-            ("02_mkv", "Convert To MKV", "MKV"),
-            ("03_mov", "Convert To MOV", "MOV"),
-            ("04_avi", "Convert To AVI", "AVI")
-        ]),
-        ("03_compression", "Compression", [
-            ("01_lossless", "Lossless Optimize", "VIDEO_COMPRESS_LOSSLESS"),
-            ("02_25", "Compress By 25%", "VIDEO_COMPRESS_25"),
-            ("03_50", "Compress By 50%", "VIDEO_COMPRESS_50"),
-            ("04_75", "Compress By 75%", "VIDEO_COMPRESS_75")
-        ])
-    ],
+from media_formats import AUDIO_INPUTS, VIDEO_INPUTS, AUDIO_ENCODERS, VIDEO_ENCODERS
+from media_formats import COMPRESSIBLE_VIDEO
 
-    # audio files
-    ".mp3": [
-        ("01_mp3", "Convert To MP3", "MP3"),
-        ("02_flac", "Convert To FLAC", "FLAC"),
-        ("03_ogg", "Convert To Audio OGG", "OGG"),
-        ("04_wav", "Convert To WAV", "WAV"),
-        ("05_opus", "Convert To OPUS", "OPUS")
-    ],
-    ".wav": [
-        ("01_mp3", "Convert To MP3", "MP3"),
-        ("02_flac", "Convert To FLAC", "FLAC"),
-        ("03_ogg", "Convert To Audio OGG", "OGG"),
-        ("04_opus", "Convert To OPUS", "OPUS")
-    ],
-    ".ogg": [
-        ("01_mp3", "Convert To MP3", "MP3"),
-        ("02_flac", "Convert To FLAC", "FLAC"),
-        ("03_wav", "Convert To WAV", "WAV"),
-        ("04_opus", "Convert To OPUS", "OPUS")
-    ],
-    ".flac": [
-        ("01_mp3", "Convert To MP3", "MP3"),
-        ("02_wav", "Convert To WAV", "WAV"),
-        ("03_ogg", "Convert To Audio OGG", "OGG"),
-        ("04_opus", "Convert To OPUS", "OPUS")
-    ],
-    ".opus": [
-        ("01_mp3", "Convert To MP3", "MP3"),
-        ("02_wav", "Convert To WAV", "WAV"),
-        ("03_ogg", "Convert To Audio OGG", "OGG"),
-        ("04_flac", "Convert To FLAC", "FLAC")
-    ],
+
+def conversion_items(formats, extension):
+    return [
+        (f"{i:02}_{fmt}", "Convert To " + ("Audio OGG" if fmt == "ogg" else fmt.upper()), fmt.upper())
+        for i, fmt in enumerate(formats, 1)
+        if "." + fmt != extension
+    ]
+
+
+def video_items(extension):
+    items = [
+        ("01_music", "Music Conversions", conversion_items(AUDIO_ENCODERS, extension)),
+        ("02_video", "Video Conversions", conversion_items(VIDEO_ENCODERS, extension)),
+    ]
+    if extension in COMPRESSIBLE_VIDEO:
+        items.append(("03_compression", "Compression", [
+            ("01_lossless", "Lossless Optimize", "VIDEO_COMPRESS_LOSSLESS"),
+            ("02_25", "Compress By 25%", "VIDEO_COMPRESS_25"),
+            ("03_50", "Compress By 50%", "VIDEO_COMPRESS_50"),
+            ("04_75", "Compress By 75%", "VIDEO_COMPRESS_75"),
+        ]))
+    return items
+
+
+file_types = {
+    **{ext: video_items(ext) for ext in sorted(VIDEO_INPUTS)},
+    **{ext: conversion_items(AUDIO_ENCODERS, ext) for ext in sorted(AUDIO_INPUTS)},
 
     # images
     ".png": [

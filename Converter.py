@@ -1,6 +1,7 @@
 import pathlib
 import sys
 import traceback
+from media_formats import AUDIO_OUTPUTS, VIDEO_OUTPUTS, MEDIA_EXTENSIONS
 
 
 CANCEL = "cancel"
@@ -25,16 +26,7 @@ OUTPUT_EXTENSIONS = {
     "tif": ".tif",
     "tiff": ".tiff",
     "pdf": ".pdf",
-    "mp4": ".mp4",
-    "mkv": ".mkv",
-    "mov": ".mov",
-    "avi": ".avi",
-    "webm": ".webm",
-    "mp3": ".mp3",
-    "wav": ".wav",
-    "ogg": ".ogg",
-    "flac": ".flac",
-    "opus": ".opus",
+    **MEDIA_EXTENSIONS,
     "obj": ".obj",
     "stl": ".stl",
     "ply": ".ply",
@@ -46,14 +38,6 @@ def _file_types():
     from file_types import file_types
     return file_types
 
-
-VIDEO_OUTPUTS = {
-    "mp4", "mkv", "mov", "avi", "webm"
-}
-
-AUDIO_OUTPUTS = {
-    "mp3", "wav", "flac", "ogg", "opus"
-}
 
 IMAGE_OUTPUTS = {
     "png", "jpg", "jpeg", "webp", "ico", "tif", "tiff", "pdf"

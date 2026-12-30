@@ -3,6 +3,8 @@ from pathlib import Path
 import av
 
 from settings import get_bool
+from media_formats import VIDEO_ENCODERS, MUXERS
+from audio_converter import add_audio_stream
 
 # Codec identifiers returned by AV streams may have aliases; only copy known
 # container-safe pairs, otherwise transcode to a supported target pair.
@@ -12,13 +14,8 @@ COPYABLE = {
     "mkv": (None, None),  # Matroska accepts many codecs; muxer can still reject some.
     "webm": ({"vp8", "vp9", "av1"}, {"vorbis", "opus"}),
     "avi": ({"mpeg4", "mpeg2video", "mjpeg"}, {"mp3", "pcm_s16le"}),
-}
-FALLBACK = {
-    "mp4": (["libx264", "h264", "mpeg4"], ["aac"]),
-    "mov": (["libx264", "h264", "mpeg4"], ["aac"]),
-    "mkv": (["libx264", "h264", "mpeg4"], ["aac", "libopus"]),
-    "webm": (["libvpx-vp9", "libvpx", "vp9", "vp8"], ["libopus", "libvorbis", "vorbis"]),
-    "avi": (["mpeg4", "mjpeg"], ["libmp3lame", "mp3", "pcm_s16le"]),
+    "ts": ({"h264", "hevc", "mpeg2video"}, {"aac", "ac3", "mp2"}),
+    "flv": ({"h264", "flv1"}, {"aac", "mp3"}),
 }
 
 
@@ -51,9 +48,9 @@ def needs_transcoding(input_file, output_format):
     return False
 
 
-def convert_video(file_path, output_file_path, output_format):
+def convert_video(file_path, output_file_path, output_format, **options):
     output_format = output_format.lower()
-    if output_format not in FALLBACK:
+    if output_format not in VIDEO_ENCODERS:
         raise ValueError("Unsupported video output format: " + output_format)
 
     source = Path(file_path)
@@ -67,11 +64,7 @@ def convert_video(file_path, output_file_path, output_format):
         "codec_fallback",
         True,
     )
-    container_format = (
-        "matroska"
-        if output_format == "mkv"
-        else output_format
-    )
+    container_format = MUXERS.get(output_format, output_format)
 
     # Inspect streams and perform the normal conversion using the same open
     # input container.  The old path opened every source once for probing and
@@ -84,8 +77,8 @@ def convert_video(file_path, output_file_path, output_format):
             output_format,
         )
 
-        if must_transcode:
-            if not allow_fallback:
+        if must_transcode or options:
+            if not options and not allow_fallback:
                 raise RuntimeError(
                     "The input uses codecs that are not supported by "
                     + output_format.upper()
@@ -98,6 +91,7 @@ def convert_video(file_path, output_file_path, output_format):
                 destination,
                 output_format,
                 container_format,
+                **options,
             )
             return
 
@@ -147,6 +141,8 @@ def _transcode_input(
     destination,
     output_format,
     container_format,
+    video_codec=None, audio_codec=None, video_bitrate=None, audio_bitrate=None,
+    sample_rate=None, channels=None, no_audio=False,
 ):
     has_video = any(
         stream.type == "video"
@@ -157,19 +153,16 @@ def _transcode_input(
         for stream in input_file.streams
     )
 
-    video_names, audio_names = FALLBACK[
-        output_format
-    ]
-    video_encoder = (
-        choose_encoder(video_names)
-        if has_video
-        else None
-    )
-    audio_encoder = (
-        choose_encoder(audio_names)
-        if has_audio
-        else None
-    )
+    if not has_video and (video_codec or video_bitrate or no_audio):
+        raise ValueError("The input file contains no video stream")
+    if not has_audio and (audio_codec or audio_bitrate or sample_rate or channels):
+        raise ValueError("The input file contains no audio stream")
+
+    video_names, audio_names = VIDEO_ENCODERS[output_format]
+    video_encoder = (video_codec or choose_encoder(video_names)) if has_video else None
+    audio_encoder = None
+    if has_audio and not no_audio:
+        audio_encoder = audio_codec or choose_encoder(audio_names)
 
     with av.open(
         str(destination),
@@ -181,6 +174,7 @@ def _transcode_input(
             output_file,
             video_encoder,
             audio_encoder,
+            video_bitrate, audio_bitrate, sample_rate, channels,
         )
 
 
@@ -196,22 +190,21 @@ def remux(input_file, output_file):
         output_file.mux(packet)
 
 
-def transcode(input_file, output_file, video_encoder, audio_encoder):
+def transcode(input_file, output_file, video_encoder, audio_encoder,
+              video_bitrate=None, audio_bitrate=None, sample_rate=None, channels=None):
     stream_map = {}
     for incoming in input_file.streams:
         if incoming.type == "video" and video_encoder:
             outgoing = output_file.add_stream(video_encoder, rate=incoming.average_rate or 30)
             outgoing.width = incoming.codec_context.width
             outgoing.height = incoming.codec_context.height
-            outgoing.pix_fmt = "yuv420p"
+            outgoing.pix_fmt = "yuvj420p" if video_encoder == "mjpeg" else "yuv420p"
+            if video_bitrate:
+                outgoing.bit_rate = video_bitrate
             stream_map[incoming.index] = outgoing
         elif incoming.type == "audio" and audio_encoder:
-            rate = incoming.codec_context.sample_rate or 48000
-            # Opus encoders normally require 48kHz; PyAV resamples on encode
-            # where supported. Never copy an incompatible input audio codec.
-            if "opus" in audio_encoder:
-                rate = 48000
-            outgoing = output_file.add_stream(audio_encoder, rate=rate)
+            outgoing = add_audio_stream(output_file, incoming, audio_encoder,
+                                        audio_bitrate, sample_rate, channels)
             stream_map[incoming.index] = outgoing
     if not stream_map:
         raise ValueError("No video or audio streams to convert")

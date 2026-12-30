@@ -4,18 +4,15 @@ import time
 import traceback
 from duplicate_detection import DuplicateDetector
 import uuid
+from media_formats import AUDIO_INPUTS, VIDEO_INPUTS, AUDIO_OUTPUTS, MEDIA_EXTENSIONS
 
 CATEGORY_EXTENSIONS = {
     "image": {
         ".png", ".jpg", ".jpeg", ".webp", ".ico",
         ".tif", ".tiff", ".raw"
     },
-    "video": {
-        ".mp4", ".mkv", ".mov", ".avi", ".webm"
-    },
-    "audio": {
-        ".mp3", ".wav", ".ogg", ".flac", ".opus"
-    },
+    "video": VIDEO_INPUTS,
+    "audio": AUDIO_INPUTS,
     "document": {
         ".pdf", ".docx", ".odt", ".txt"
     },
@@ -38,17 +35,7 @@ OUTPUT_EXTENSIONS = {
     "tiff": ".tiff",
     "pdf": ".pdf",
 
-    "mp4": ".mp4",
-    "mkv": ".mkv",
-    "mov": ".mov",
-    "avi": ".avi",
-    "webm": ".webm",
-
-    "mp3": ".mp3",
-    "wav": ".wav",
-    "ogg": ".ogg",
-    "flac": ".flac",
-    "opus": ".opus",
+    **MEDIA_EXTENSIONS,
 
     "docx": ".docx",
     "odt": ".odt",
@@ -141,6 +128,7 @@ def batch_convert_folder(
     cancel_event=None,
     create_log=False,
     conflict_callback=None,
+    media_options=None,
 ):
     category, mode, output_format = (
         parse_batch_action(action)
@@ -306,6 +294,7 @@ def batch_convert_folder(
                             mode,
                             output_format,
                             conflict_callback=conflict_callback,
+                            media_options=media_options,
                         )
 
                         if result == "converted":
@@ -384,6 +373,7 @@ def convert_one(
     mode,
     output_format,
     conflict_callback=None,
+    media_options=None,
 ):
     target_extension = (
         OUTPUT_EXTENSIONS[output_format]
@@ -451,7 +441,8 @@ def convert_one(
             source,
             temp_path,
             category,
-            output_format
+            output_format,
+            **(media_options or {}),
         )
 
         validate_output(temp_path)
@@ -508,7 +499,8 @@ def dispatch_conversion(
     source,
     output_path,
     category,
-    output_format
+    output_format,
+    **media_options,
 ):
     source_string = str(source)
     output_string = str(output_path)
@@ -523,39 +515,13 @@ def dispatch_conversion(
         )
         return
 
-    if category == "video":
-        if output_format in {
-            "mp3",
-            "wav",
-            "ogg",
-            "flac",
-            "opus"
-        }:
+    if category in ("video", "audio"):
+        if output_format in AUDIO_OUTPUTS:
             from audio_converter import convert_audio
-
-            convert_audio(
-                source_string,
-                output_string,
-                output_format
-            )
+            convert_audio(source_string, output_string, output_format, **media_options)
         else:
             from video_converter import convert_video
-
-            convert_video(
-                source_string,
-                output_string,
-                output_format
-            )
-        return
-
-    if category == "audio":
-        from audio_converter import convert_audio
-
-        convert_audio(
-            source_string,
-            output_string,
-            output_format
-        )
+            convert_video(source_string, output_string, output_format, **media_options)
         return
 
     if category == "document":

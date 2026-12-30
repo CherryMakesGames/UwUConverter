@@ -49,49 +49,16 @@ Windows is the primary platform. Linux support is available for KDE Dolphin, Nau
 
 # Supported Formats
 
-## Video
+## Video and audio
 
-Input:
+| Media | Input and output | Additional input only |
+| --- | --- | --- |
+| Video | MP4, MKV, MOV, AVI, WebM, TS, FLV | M4V, WMV, MPG, MPEG, M2TS, MTS, 3GP, VOB, OGV |
+| Audio | MP3, WAV, FLAC, OGG, Opus, M4A, AAC, AIFF, AC3, WMA, MP2 | AIF, M4B, MKA, OGA, APE, WV, CAF, AU |
 
-```text
-MP4
-MKV
-MOV
-AVI
-WEBM
-```
-
-Video output:
-
-```text
-MP4
-MKV
-MOV
-AVI
-WEBM
-```
-
-Audio extraction:
-
-```text
-MP3
-WAV
-FLAC
-OGG
-OPUS
-```
-
-## Audio
-
-Input and output:
-
-```text
-MP3
-WAV
-FLAC
-OGG
-OPUS
-```
+Video files can also be converted to any audio output using the first audio track.
+Compression presets remain available for MP4, MKV, MOV, AVI and WebM.
+Support depends on the codecs in your PyAV build.
 
 ## Images
 
@@ -600,6 +567,26 @@ UwUConverter archive list archive.zip
 UwUConverter compress image.png --percent 50
 UwUConverter update --check-only
 ```
+
+## Choosing media encoders
+
+Run `UwUConverter codecs` to see installed encoders for every output, or filter by format.
+Both `convert` and `batch` accept the same optional encoding flags.
+
+```bash
+UwUConverter codecs --to webm
+UwUConverter convert movie.mkv -t webm --video-codec libvpx-vp9 --video-bitrate 4M --audio-codec libopus --audio-bitrate 128k
+UwUConverter convert interview.mp4 -t m4a --audio-codec aac --sample-rate 48000 --channels 1
+UwUConverter convert clip.mov -t mp4 --video-codec libx264 --no-audio
+UwUConverter batch ./music -c audio -t m4a --audio-codec alac
+```
+
+By default, compatible video and audio streams are copied when changing video containers.
+Any encoding flag re-encodes all retained media streams, using defaults for unspecified encoders.
+Use `--channels 1` for mono or `--channels 2` for stereo. Bitrates accept whole bits per second
+or integer values with `k` or `M` suffixes. Lossless audio uses no target bitrate.
+For a same-format conversion, the CLI adds `_converted` by default. Batch folder mode
+writes to a sibling folder.
 
 # Installation
 

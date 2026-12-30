@@ -1,5 +1,6 @@
 """User settings shared by Python and the native Windows shell extension."""
 import configparser
+from media_formats import VIDEO_INPUTS, AUDIO_INPUTS, VIDEO_OUTPUTS
 import os
 from pathlib import Path
 
@@ -18,7 +19,7 @@ CATEGORIES = {
 
 CATEGORY_DESCRIPTIONS = {
     "image": "PNG, JPG, WEBP, TIFF, ICO and other image conversion actions.",
-    "video": "MP4, MKV, MOV, AVI and WEBM video conversion actions.",
+    "video": "MP4, MKV, MOV, AVI, WEBM, TS and FLV video conversion actions.",
     "audio": "Audio conversion and audio extraction actions.",
     "compression": "Image and video compression presets.",
     "archive": "Create ZIP, extract archives and open the archive manager.",
@@ -296,31 +297,10 @@ def category_for_action(
     }:
         return "image"
 
-    if extension in {
-        ".mp4",
-        ".mov",
-        ".mkv",
-        ".avi",
-        ".webm",
-    }:
-        if action in {
-            "mp4",
-            "mkv",
-            "mov",
-            "avi",
-            "webm",
-        }:
-            return "video"
+    if extension in VIDEO_INPUTS:
+        return "video" if action in VIDEO_OUTPUTS else "audio"
 
-        return "audio"
-
-    if extension in {
-        ".mp3",
-        ".wav",
-        ".flac",
-        ".opus",
-        ".ogg",
-    }:
+    if extension in AUDIO_INPUTS:
         return "audio"
 
     if extension in {

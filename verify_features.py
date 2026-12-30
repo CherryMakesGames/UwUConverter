@@ -654,6 +654,7 @@ def test_audio_video_runtime():
 
     import audio_converter
     import video_converter
+    from media_formats import AUDIO_ENCODERS, VIDEO_ENCODERS
     import media_compression
 
     with tempfile.TemporaryDirectory() as temp:
@@ -675,13 +676,13 @@ def test_audio_video_runtime():
         if result.returncode != 0:
             raise SkipTest("could not generate sample media: " + result.stderr.strip())
 
-        for fmt in ["mp4", "mkv", "mov", "avi", "webm"]:
+        for fmt in VIDEO_ENCODERS:
             target = temp / f"video.{fmt}"
             video_converter.convert_video(sample, target, fmt)
             if not target.is_file() or target.stat().st_size <= 0:
                 raise AssertionError(f"video {fmt} failed")
 
-        for fmt in ["mp3", "wav", "flac", "ogg", "opus"]:
+        for fmt in AUDIO_ENCODERS:
             target = temp / f"audio.{fmt}"
             audio_converter.convert_audio(sample, target, fmt)
             if not target.is_file() or target.stat().st_size <= 0:

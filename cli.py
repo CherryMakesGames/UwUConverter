@@ -5,14 +5,12 @@ import sys
 import traceback
 
 from version import APP_VERSION
+from media_formats import (
+    AUDIO_INPUTS, AUDIO_OUTPUTS, VIDEO_INPUTS, VIDEO_OUTPUTS,
+    AUDIO_ENCODERS, VIDEO_ENCODERS, COMPRESSIBLE_VIDEO,
+)
 
 VERSION = APP_VERSION
-
-VIDEO_INPUTS = {".mp4", ".mkv", ".mov", ".avi", ".webm"}
-VIDEO_OUTPUTS = {"mp4", "mkv", "mov", "avi", "webm"}
-
-AUDIO_INPUTS = {".mp3", ".wav", ".flac", ".ogg", ".opus"}
-AUDIO_OUTPUTS = {"mp3", "wav", "flac", "ogg", "opus"}
 
 IMAGE_INPUTS = {
     ".png", ".jpg", ".jpeg", ".webp", ".ico",
@@ -49,6 +47,63 @@ BATCH_OUTPUTS = {
     "spreadsheet": SPREADSHEET_OUTPUTS,
     "model": MODEL_OUTPUTS,
 }
+
+
+def bitrate(value):
+    value = value.lower()
+    scale = {"k": 1000, "m": 1000000}.get(value[-1:], 1)
+    amount = int(value[:-1] if scale != 1 else value) * scale
+    if not 0 < amount <= 2147483647:
+        raise argparse.ArgumentTypeError("Use a positive bitrate such as 192k or 4M")
+    return amount
+
+
+def media_options(args, category, fmt):
+    options = {
+        key: getattr(args, key)
+        for key in ("video_codec", "audio_codec", "video_bitrate", "audio_bitrate",
+                    "sample_rate", "channels", "no_audio")
+        if getattr(args, key) is not None
+    }
+    if not options:
+        return {}
+    if category not in ("audio", "video") or fmt not in AUDIO_OUTPUTS | VIDEO_OUTPUTS:
+        raise ValueError("Encoding options require an audio or video conversion")
+    if fmt in AUDIO_OUTPUTS and (args.video_codec or args.video_bitrate or args.no_audio):
+        raise ValueError("Video options require video output")
+    if args.no_audio and any(k in options for k in ("audio_codec", "audio_bitrate", "sample_rate", "channels")):
+        raise ValueError("--no-audio conflicts with audio encoding options")
+    if args.sample_rate is not None and not 0 < args.sample_rate <= 768000:
+        raise ValueError("Sample rate must be between 1 and 768000 Hz")
+
+    from audio_converter import choose_encoder
+    video, audio = VIDEO_ENCODERS.get(fmt, ((), AUDIO_ENCODERS.get(fmt)))
+    for kind, names in (("video", video), ("audio", audio)):
+        key = kind + "_codec"
+        if key in options:
+            name = options[key]
+            if name not in names:
+                raise ValueError(f"Unsupported {kind} codec '{name}' for {fmt}. Choose from " + ", ".join(names))
+            choose_encoder([name])
+    encoder = args.audio_codec or audio[0]
+    if args.audio_bitrate and (encoder.startswith("pcm_") or encoder in ("flac", "alac")):
+        raise ValueError(f"{encoder} does not accept a target audio bitrate")
+    return options
+
+
+def codecs_command(fmt):
+    from audio_converter import available_encoders
+
+    formats = {**VIDEO_ENCODERS, **{k: ((), v) for k, v in AUDIO_ENCODERS.items()}}
+    if fmt and fmt not in formats:
+        raise ValueError("Unsupported media format: " + fmt)
+    for name in [fmt] if fmt else formats:
+        video, audio = formats[name]
+        print(name.upper())
+        for kind, names in (("video", video), ("audio", audio)):
+            if names:
+                print(f"  {kind}: " + (", ".join(available_encoders(names)) or "unavailable"))
+    return 0
 
 
 def build_parser():
@@ -188,6 +243,19 @@ def build_parser():
         action="store_true",
         help="Only print the final summary."
     )
+
+    codecs = commands.add_parser("codecs", help="List installed encoders by output format.")
+    codecs.add_argument("-t", "--to", type=normalize_format, help="Show one output format.")
+
+    for command in (convert, batch):
+        group = command.add_argument_group("Media encoding (forces transcoding)")
+        group.add_argument("--video-codec", "-vc", type=str.lower, help="Video encoder from the codecs command.")
+        group.add_argument("--audio-codec", "-ac", type=str.lower, help="Audio encoder from the codecs command.")
+        group.add_argument("--video-bitrate", type=bitrate, help="Target video bitrate, e.g. 4M.")
+        group.add_argument("--audio-bitrate", type=bitrate, help="Target audio bitrate, e.g. 192k.")
+        group.add_argument("--sample-rate", type=int, help="Audio sample rate in Hz.")
+        group.add_argument("--channels", type=int, choices=(1, 2), help="Mono or stereo.")
+        group.add_argument("--no-audio", action="store_true", default=None, help="Drop audio from video output.")
 
     # Archive
     archive = commands.add_parser(
@@ -442,48 +510,25 @@ def convert_command(args):
         args.force
     )
 
-    if args.force and output.exists():
-        output.unlink()
+    if source == output:
+        raise ValueError("Input and output paths must differ")
 
     extension = source.suffix.lower()
+    category = "video" if extension in VIDEO_INPUTS else "audio" if extension in AUDIO_INPUTS else None
+    options = media_options(args, category, output_format)
 
-    if extension in VIDEO_INPUTS:
-        if output_format in VIDEO_OUTPUTS:
-            from video_converter import convert_video
+    if category:
+        from batch_converter import dispatch_conversion, make_temp_output, validate_output
 
-            convert_video(
-                str(source),
-                str(output),
-                output_format
-            )
-        elif output_format in AUDIO_OUTPUTS:
-            from audio_converter import convert_audio
-
-            convert_audio(
-                str(source),
-                str(output),
-                output_format
-            )
-        else:
-            raise ValueError(
-                f"Unsupported output '{output_format}' "
-                "for video input."
-            )
-
-    elif extension in AUDIO_INPUTS:
-        from audio_converter import convert_audio
-
-        if output_format not in AUDIO_OUTPUTS:
-            raise ValueError(
-                f"Unsupported output '{output_format}' "
-                "for audio input."
-            )
-
-        convert_audio(
-            str(source),
-            str(output),
-            output_format
-        )
+        if output_format not in BATCH_OUTPUTS[category]:
+            raise ValueError(f"Unsupported output '{output_format}' for {category} input.")
+        temp = make_temp_output(output)
+        try:
+            dispatch_conversion(source, temp, category, output_format, **options)
+            validate_output(temp)
+            os.replace(temp, output)
+        finally:
+            temp.unlink(missing_ok=True)
 
     elif extension in IMAGE_INPUTS:
         from image_converter import convert_image
@@ -604,7 +649,7 @@ def compress_command(args):
 
     extension = source.suffix.lower()
 
-    if extension in VIDEO_INPUTS:
+    if extension in COMPRESSIBLE_VIDEO:
         kind = "video"
     elif extension in {
         ".png", ".jpg", ".jpeg", ".webp"
@@ -757,6 +802,7 @@ def batch_command(args):
         action,
         progress_callback=progress,
         create_log=args.log,
+        media_options=media_options(args, args.category, output_format),
     )
 
     print(
@@ -932,6 +978,9 @@ def main(argv=None):
             from settings_ui import open_settings
             open_settings()
             return 0
+
+        if args.command == "codecs":
+            return codecs_command(args.to)
 
         if args.command == "formats":
             return formats_command()

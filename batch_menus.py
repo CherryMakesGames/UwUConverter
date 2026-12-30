@@ -1,3 +1,5 @@
+from media_formats import VIDEO_ENCODERS, AUDIO_ENCODERS
+
 IMAGE_FORMATS = [
     ("01_png", "PNG", "PNG"),
     ("02_jpg", "JPG", "JPG"),
@@ -9,26 +11,15 @@ IMAGE_FORMATS = [
     ("08_pdf", "PDF", "PDF"),
 ]
 
-VIDEO_FORMATS = [
-    ("01_mp4", "MP4", "MP4"),
-    ("02_mkv", "MKV", "MKV"),
-    ("03_mov", "MOV", "MOV"),
-    ("04_avi", "AVI", "AVI"),
-    ("05_webm", "WEBM", "WEBM"),
-    ("06_mp3", "MP3 Audio", "MP3"),
-    ("07_wav", "WAV Audio", "WAV"),
-    ("08_flac", "FLAC Audio", "FLAC"),
-    ("09_ogg", "OGG Audio", "OGG"),
-    ("10_opus", "OPUS Audio", "OPUS"),
-]
+def media_formats(formats, video=False):
+    return [
+        (f"{i:02}_{fmt}", fmt.upper() + (" Audio" if video and fmt in AUDIO_ENCODERS else ""), fmt.upper())
+        for i, fmt in enumerate(formats, 1)
+    ]
 
-AUDIO_FORMATS = [
-    ("01_mp3", "MP3", "MP3"),
-    ("02_wav", "WAV", "WAV"),
-    ("03_flac", "FLAC", "FLAC"),
-    ("04_ogg", "OGG", "OGG"),
-    ("05_opus", "OPUS", "OPUS"),
-]
+
+VIDEO_FORMATS = media_formats((*VIDEO_ENCODERS, *AUDIO_ENCODERS), video=True)
+AUDIO_FORMATS = media_formats(AUDIO_ENCODERS)
 
 DOCUMENT_FORMATS = [
     ("01_pdf", "PDF", "PDF"),

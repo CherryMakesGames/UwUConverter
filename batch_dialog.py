@@ -1,4 +1,5 @@
 import queue
+from media_formats import VIDEO_ENCODERS, AUDIO_ENCODERS
 import pathlib
 import threading
 import tkinter as tk
@@ -15,11 +16,8 @@ from conflict_dialog import (
 
 FORMATS = {
     "image": ["PNG", "JPG", "JPEG", "WEBP", "ICO", "TIF", "TIFF", "PDF"],
-    "video": [
-        "MP4", "MKV", "MOV", "AVI", "WEBM",
-        "MP3", "WAV", "FLAC", "OGG", "OPUS"
-    ],
-    "audio": ["MP3", "WAV", "FLAC", "OGG", "OPUS"],
+    "video": [fmt.upper() for fmt in (*VIDEO_ENCODERS, *AUDIO_ENCODERS)],
+    "audio": [fmt.upper() for fmt in AUDIO_ENCODERS],
     "document": ["PDF", "DOCX", "ODT", "TXT"],
     "spreadsheet": [
         "PDF", "XLSX", "XLS", "ODS", "CSV", "TSV"

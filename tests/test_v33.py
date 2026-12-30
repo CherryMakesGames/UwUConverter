@@ -131,7 +131,8 @@ class KdeMenuTests(unittest.TestCase):
             (legacy / "UwUConverter-old.desktop").write_text("old")
             (legacy / "not-ours.desktop").write_text("keep")
 
-            module.DOLPHIN_SERVICE_FOLDERS = [current, legacy]
+            module.SCRIPT_FOLDERS = {}
+            module._discover_user_dolphin_service_folders = lambda: [current, legacy]
             removed = module.cleanup_linux_integrations()
 
             self.assertFalse((current / "uwuconverter-new.desktop").exists())

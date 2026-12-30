@@ -6,6 +6,7 @@ import shutil
 import stat
 import subprocess
 import sys
+from media_formats import VIDEO_INPUTS, AUDIO_INPUTS
 
 
 APP_FOLDER_NAME = "UwUConverter"
@@ -56,6 +57,31 @@ OLD_SCRIPT_NAMES = {
 # Keep this intentionally simple and explicit for the formats supported
 # by UwUConverter.
 MIME_TYPES = {
+    ".ts": "video/mp2t",
+    ".mts": "video/mp2t",
+    ".m2ts": "video/mp2t",
+    ".flv": "video/x-flv",
+    ".m4v": "video/mp4",
+    ".wmv": "video/x-ms-wmv",
+    ".mpg": "video/mpeg",
+    ".mpeg": "video/mpeg",
+    ".3gp": "video/3gpp",
+    ".vob": "video/mpeg",
+    ".ogv": "video/ogg",
+    ".aiff": "audio/x-aiff",
+    ".aif": "audio/x-aiff",
+    ".m4a": "audio/mp4",
+    ".m4b": "audio/mp4",
+    ".mka": "audio/x-matroska",
+    ".aac": "audio/aac",
+    ".ac3": "audio/ac3",
+    ".wma": "audio/x-ms-wma",
+    ".mp2": "audio/mp2",
+    ".oga": "audio/ogg",
+    ".ape": "audio/x-ape",
+    ".wv": "audio/x-wavpack",
+    ".caf": "audio/x-caf",
+    ".au": "audio/basic",
     ".mp4": "video/mp4",
     ".mkv": "video/x-matroska",
     ".mov": "video/quicktime",
@@ -104,21 +130,10 @@ MIME_TYPES = {
 
 
 
+
 DOLPHIN_FILE_CATEGORIES = {
-    "video": [
-        ".mp4",
-        ".mkv",
-        ".mov",
-        ".avi",
-        ".webm",
-    ],
-    "audio": [
-        ".mp3",
-        ".wav",
-        ".ogg",
-        ".flac",
-        ".opus",
-    ],
+    "video": sorted(VIDEO_INPUTS),
+    "audio": sorted(AUDIO_INPUTS),
     "image": [
         ".png",
         ".jpg",
