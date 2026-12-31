@@ -57,7 +57,7 @@ Windows is the primary platform. Linux support is available for KDE Dolphin, Nau
 | Audio | MP3, WAV, FLAC, OGG, Opus, M4A, AAC, AIFF, AC3, WMA, MP2 | AIF, M4B, MKA, OGA, APE, WV, CAF, AU |
 
 Video files can also be converted to any audio output using the first audio track.
-Compression presets remain available for MP4, MKV, MOV, AVI and WebM.
+Compression presets are available for MP4, M4V, MKV, MOV, AVI and WebM.
 Support depends on the codecs in your PyAV build.
 
 ## Images
@@ -212,7 +212,9 @@ Dolphin service menus are installed under:
 ~/.local/share/kio/servicemenus/
 ```
 
-UwUConverter generates MIME-aware conversion menus and also provides universal multi-selection actions where required.
+For supported videos, Dolphin shows separate **UwUConverter — Convert Video**, **UwUConverter — Extract Audio** and **UwUConverter — Compress** submenus. Images have separate conversion and compression menus. Each submenu lists the available actions directly. Dolphin service menus support one custom submenu level.
+
+MP4 and M4V share the same MIME type and compression presets. Compression appears only for supported formats when enabled in Settings.
 
 After changing menu integration manually:
 

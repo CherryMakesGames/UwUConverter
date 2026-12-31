@@ -6,7 +6,7 @@ import shutil
 import stat
 import subprocess
 import sys
-from media_formats import VIDEO_INPUTS, AUDIO_INPUTS
+from media_formats import VIDEO_INPUTS, AUDIO_INPUTS, AUDIO_OUTPUTS
 
 
 APP_FOLDER_NAME = "UwUConverter"
@@ -605,79 +605,49 @@ def create_dolphin_file_menus(file_types):
             in common_actions
         ]
 
-        if not actions:
-            continue
+        groups = {}
+        for label, action in actions:
+            if action.startswith(("VIDEO_COMPRESS_", "IMAGE_COMPRESS_")):
+                group = ("-compress", "UwUConverter — Compress")
+            elif mime_type.startswith("video/") and action.lower() in AUDIO_OUTPUTS:
+                group = ("-audio", "UwUConverter — Extract Audio")
+            elif mime_type.startswith("video/"):
+                group = ("", "UwUConverter — Convert Video")
+            elif mime_type.startswith("image/"):
+                group = ("", "UwUConverter — Convert Image")
+            else:
+                group = ("", "Convert With UwUConverter ^-^")
+            groups.setdefault(group, []).append((label.rsplit(" - ", 1)[-1], action))
 
-        path = (
-            DOLPHIN_FOLDER
-            / (
-                "uwuconverter-mime-"
-                + _mime_slug(
-                    mime_type
-                )
-                + ".desktop"
-            )
-        )
+        for (suffix, title), entries in groups.items():
+            _write_dolphin_menu(mime_type, suffix, title, entries)
 
-        action_ids = [
-            f"uwu{index:03d}"
-            for index in range(
-                1,
-                len(actions) + 1
-            )
-        ]
 
-        lines = [
-            "[Desktop Entry]",
-            "Type=Service",
+def _write_dolphin_menu(mime_type, suffix, title, entries):
+    path = DOLPHIN_FOLDER / f"uwuconverter-mime-{_mime_slug(mime_type)}{suffix}.desktop"
+    ids = [f"uwu_{action.lower()}" for _, action in entries]
+    lines = [
+        "[Desktop Entry]",
+        "Type=Service",
+        "Icon=" + APP_ICON_NAME,
+        f"MimeType={mime_type};",
+        "X-KDE-Protocols=file",
+        "Actions=" + ";".join(ids) + ";",
+        "X-KDE-Submenu=" + title,
+        "X-KDE-Priority=TopLevel",
+        "",
+    ]
+    for action_id, (label, action) in zip(ids, entries):
+        command = shlex.join(multi_file_command(action))
+        lines.extend([
+            f"[Desktop Action {action_id}]",
+            "Name=" + label,
             "Icon=" + APP_ICON_NAME,
-            "MimeType="
-            + mime_type
-            + ";",
-            "X-KDE-Protocols=file",
-            "Actions="
-            + ";".join(
-                action_ids
-            )
-            + ";",
-            "X-KDE-Submenu="
-            "Convert With UwUConverter ^-^",
-            "X-KDE-Priority=TopLevel",
+            "Exec=" + command + " %F",
             "",
-        ]
-
-        for action_id, (
-            label,
-            convert_type,
-        ) in zip(
-            action_ids,
-            actions,
-        ):
-            command = " ".join(
-                shlex.quote(part)
-                for part in multi_file_command(
-                    convert_type
-                )
-            )
-
-            lines.extend(
-                [
-                    f"[Desktop Action {action_id}]",
-                    "Name=" + label,
-                    "Icon=" + APP_ICON_NAME,
-                    "Exec=" + command + " %F",
-                    "",
-                ]
-            )
-
-        path.write_text(
-            "\n".join(lines),
-            encoding="utf-8"
-        )
-
-        make_executable(
-            path
-        )
+        ])
+    path.write_text("\n".join(lines), encoding="utf-8")
+    make_executable(path)
 
 
 def create_dolphin_images_to_pdf_menu():

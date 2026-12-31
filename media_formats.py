@@ -38,4 +38,4 @@ AUDIO_INPUTS = {"." + fmt for fmt in AUDIO_OUTPUTS} | {
     ".aif", ".m4b", ".mka", ".oga", ".ape", ".wv", ".caf", ".au"
 }
 MEDIA_EXTENSIONS = {fmt: "." + fmt for fmt in VIDEO_OUTPUTS | AUDIO_OUTPUTS}
-COMPRESSIBLE_VIDEO = {".mp4", ".mov", ".mkv", ".avi", ".webm"}
+COMPRESSIBLE_VIDEO = {".mp4", ".m4v", ".mov", ".mkv", ".avi", ".webm"}

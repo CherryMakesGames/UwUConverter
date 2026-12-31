@@ -11,6 +11,7 @@ from conversion_pool import configure_encoder
 
 VIDEO_SETTINGS = {
     ".mp4": ("libx264", "aac", "yuv420p"),
+    ".m4v": ("libx264", "aac", "yuv420p"),
     ".mov": ("libx264", "aac", "yuv420p"),
     ".mkv": ("libx264", "aac", "yuv420p"),
     ".avi": ("mpeg4", "libmp3lame", "yuv420p"),
@@ -37,7 +38,8 @@ def compress_video_lossless(
         )
 
     input_container = av.open(file_path)
-    output_container = av.open(output_file_path, "w")
+    output_format = "mp4" if pathlib.Path(output_file_path).suffix.lower() == ".m4v" else None
+    output_container = av.open(output_file_path, "w", format=output_format)
     try:
         remux(input_container, output_container)
     finally:
@@ -136,7 +138,8 @@ def encode_video_to_bitrate(
 
     video_codec, audio_codec, pixel_format = settings
     input_container = av.open(file_path)
-    output_container = av.open(output_file_path, "w")
+    output_format = "mp4" if pathlib.Path(output_file_path).suffix.lower() == ".m4v" else None
+    output_container = av.open(output_file_path, "w", format=output_format)
 
     try:
         input_video = next(

@@ -658,7 +658,7 @@ def compress_command(args):
     else:
         raise ValueError(
             "Compression currently supports "
-            "MP4/MKV/MOV/AVI/WEBM and PNG/JPG/JPEG/WEBP."
+            "MP4/M4V/MKV/MOV/AVI/WEBM and PNG/JPG/JPEG/WEBP."
         )
 
     suffix = (
