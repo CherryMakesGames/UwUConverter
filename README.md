@@ -170,12 +170,14 @@ Spreadsheet conversion focuses mainly on cell values. Complex workbook features 
 
 On Windows 11, UwUConverter uses a native `IExplorerCommand` shell extension so the app appears directly in the modern File Explorer context menu.
 
+The modern dropdown lists actions by category. Classic Explorer supports deeper menus such as **Video Conversions → Convert To MKV**.
+
 Example:
 
 ```text
 UwUConverter >
     Image - Convert To WEBP
-    Image - Compress By 50%
+    Compression (Image) - Compress By 50%
     Archive - Compress Selection to ZIP...
     Archive - Open Archive Manager
     ...

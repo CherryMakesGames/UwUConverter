@@ -1,15 +1,20 @@
 from __future__ import annotations
 
 import pathlib
-import runpy
+import sys
 
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from file_types import file_types
+from media_formats import AUDIO_INPUTS, AUDIO_OUTPUTS, VIDEO_INPUTS
+
 OUTPUT = pathlib.Path(__file__).resolve().parent / "generated_actions.h"
 
 CATEGORY_EXTENSIONS = {
-    "Video": {".mp4", ".mkv", ".mov", ".avi", ".webm"},
-    "Audio": {".mp3", ".wav", ".ogg", ".flac", ".opus"},
+    "Video": VIDEO_INPUTS,
+    "Audio": AUDIO_INPUTS,
     "Image": {".png", ".jpg", ".jpeg", ".webp", ".ico", ".raw", ".tif", ".tiff"},
     "3D Model": {".obj", ".stl", ".ply", ".glb"},
     "Document": {".pdf", ".docx", ".txt", ".odt"},
@@ -66,9 +71,6 @@ def escape_cpp(value: str) -> str:
 
 
 def main() -> None:
-    namespace = runpy.run_path(str(ROOT / "file_types.py"))
-    file_types = namespace["file_types"]
-
     actions: dict[str, dict[str, object]] = {}
 
     for extension, items in file_types.items():
@@ -108,6 +110,10 @@ def main() -> None:
             ordered_categories.append("Other")
 
         prefix = "/".join(ordered_categories)
+        if action.lower() in AUDIO_OUTPUTS:
+            prefix = "Audio"
+        elif action.startswith(("VIDEO_COMPRESS_", "IMAGE_COMPRESS_")):
+            prefix = "Compression (" + prefix + ")"
         title = entry["label"]
 
         if prefix:
